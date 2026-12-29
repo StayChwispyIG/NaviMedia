@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1a1a1a">
+<title>Site editor | NAVI Media</title>
+<!--
+  NAVI Media site editor. Navi signs in with the passcode Chwispy Studio gives him,
+  changes words, prices, photos and video links, and presses Save. The site picks the
+  changes up from Supabase the next time a page loads. Nothing here changes index.html itself.
+  Built by Chwispy Studio.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1a1a1a;--bg-2:#222;--line:rgba(255,255,255,.13);--text:#ececec;--dim:#8c8c8c;--dimmer:#5f5f5f;
+  --gold-solid:#d9b34f;
+  --gold:linear-gradient(100deg,#9a7425 0%,#e6c25e 20%,#fff0b3 36%,#d8a93a 52%,#a57b25 70%,#f2d47a 86%,#9a7425 100%);
+  --pad:clamp(20px,5vw,40px);--ease:cubic-bezier(.2,.7,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Outfit",system-ui,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button,input,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--gold-solid);outline-offset:3px;border-radius:4px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(26,26,26,.96);border-bottom:1px solid var(--line);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top-in{max-width:860px;margin:0 auto;padding:12px var(--pad);display:flex;align-items:center;gap:16px}
+.mark{display:block;height:38px;width:auto}
+.top-name{font-size:11px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--dim);padding-left:16px;border-left:1px solid var(--line);line-height:38px}
+.top-links{margin-left:auto;display:flex;gap:20px;align-items:center}
+.tlink{background:none;border:0;padding:6px 0;color:var(--text);font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;cursor:pointer;border-bottom:1px solid transparent}
+.tlink:hover{border-bottom-color:var(--gold-solid);color:var(--gold-solid)}
+
+.wrap{max-width:860px;margin:0 auto;padding:0 var(--pad)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.32em;text-transform:uppercase;color:var(--dimmer)}
+.h1{margin:14px 0 0;font-size:clamp(36px,7vw,60px);font-weight:700;text-transform:uppercase;line-height:.98;letter-spacing:.005em}
+.lede{margin:18px 0 0;max-width:560px;color:var(--dim);font-size:17px}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:4px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border:1px solid #9a9a9a;background:none;color:var(--text);transition:background .3s,color .3s,border-color .3s,box-shadow .3s,background-position .6s;-webkit-tap-highlight-color:transparent}
+.btn:hover{background:#fff;color:#111;border-color:#fff}
+.btn-gold{background:var(--gold);background-size:200% auto;color:#111;border-color:rgba(255,255,255,.5);box-shadow:0 0 22px rgba(217,179,79,.35)}
+.btn-gold:hover{background:var(--gold);background-size:200% auto;background-position:100% center;color:#111;border-color:rgba(255,255,255,.5);box-shadow:0 0 30px rgba(217,179,79,.55)}
+.btn[disabled]{opacity:.42;cursor:default;box-shadow:none}
+.btn[disabled]:hover{background-position:0 0}
+.btn-block{width:100%}
+
+/* sign in */
+.signin{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:40px var(--pad)}
+.signin-card{width:100%;max-width:420px}
+.signin-card .mark{height:64px;margin-bottom:34px}
+.signin-card .h1{font-size:clamp(36px,9vw,52px)}
+.signin-card .lede{font-size:16px;margin-top:14px}
+.signin form{margin-top:30px;display:grid;gap:14px}
+.pass{position:relative}
+.pass input{padding-right:84px}
+.pass button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:#555;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:10px;cursor:pointer}
+.help{margin-top:24px;font-size:14px;color:var(--dim)}
+
+/* inputs, same as the site's forms */
+.in{width:100%;font-size:16px;color:#111;background:#f2f2f2;border:1px solid #f2f2f2;border-radius:4px;padding:15px 18px;outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;appearance:none}
+textarea.in{min-height:104px;resize:vertical;line-height:1.5}
+textarea.in.short{min-height:76px}
+.in:focus{border-color:var(--gold-solid);box-shadow:0 0 0 3px rgba(217,179,79,.35)}
+.in.bad{border-color:#e0795f;box-shadow:0 0 0 3px rgba(224,121,95,.3)}
+.msg{margin:0;min-height:22px;font-size:14px;color:var(--dim)}
+.msg.err{color:#f09a83}
+.msg.good{color:var(--gold-solid)}
+
+/* editor */
+.ed-head{padding:44px 0 30px}
+.groups{border-top:1px solid var(--line);margin-bottom:140px}
+.grp{border-bottom:1px solid var(--line)}
+.grp>summary{list-style:none;display:flex;align-items:center;gap:16px;padding:24px 0;cursor:pointer}
+.grp>summary::-webkit-details-marker{display:none}
+.grp-t{font-size:clamp(20px,3.4vw,26px);font-weight:700;text-transform:uppercase;letter-spacing:.01em;line-height:1.1}
+.grp-n{margin-left:auto;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-solid);white-space:nowrap}
+.plus{flex:none;width:18px;height:18px;position:relative;color:var(--dim)}
+.plus::before,.plus::after{content:"";position:absolute;left:0;top:8px;width:18px;height:2px;background:currentColor;transition:transform .3s var(--ease)}
+.plus::after{transform:rotate(90deg)}
+.grp[open] .plus::after{transform:rotate(0)}
+.grp-n:empty+.plus{margin-left:auto}
+.grp-body{padding:0 0 34px}
+.grp-note{margin:0 0 24px;font-size:14px;color:var(--dim);max-width:600px}
+.sub{margin:34px 0 16px;font-size:12px;font-weight:600;letter-spacing:.28em;text-transform:uppercase;color:var(--dim)}
+.sub:first-child{margin-top:0}
+.fld{margin-bottom:22px}
+.fld-top{display:flex;align-items:baseline;gap:12px;margin-bottom:8px}
+.fld-top label,.fld-top .lbl{font-size:14px;font-weight:600;color:#cfcfcf}
+.chg{font-size:11px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-solid)}
+.orig{margin-left:auto;background:none;border:0;padding:0;color:var(--dim);font-size:13px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;white-space:nowrap}
+.orig:hover{color:var(--gold-solid)}
+.hint{margin:7px 0 0;font-size:13px;color:var(--dim)}
+.hint.err{color:#f09a83}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+
+/* photos */
+.ph{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:start}
+.ph-prev{position:relative;border-radius:4px;overflow:hidden;background:#111;border:1px solid var(--line)}
+.ph-prev img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph-side{display:grid;gap:12px}
+.ph-side .btn{justify-self:start}
+.bar{height:3px;background:#333;border-radius:2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--gold-solid);transition:width .25s}
+
+/* save bar */
+.save{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(17,17,17,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.save-in{max-width:860px;margin:0 auto;padding:14px var(--pad);display:flex;align-items:center;gap:18px}
+.save-in .msg{flex:1}
+.save-in .btn{flex:none;min-width:180px}
+
+.loading{padding:80px 0;color:var(--dim)}
+
+@media (max-width:640px){
+  .top-name{display:none}
+  .top-links{gap:16px}
+  .mark{height:32px}
+  .ed-head{padding:32px 0 24px}
+  .two{grid-template-columns:1fr}
+  .ph{grid-template-columns:112px 1fr;gap:16px}
+  .save-in{gap:14px;padding-top:12px;padding-bottom:12px}
+  .save-in .btn{min-width:0;padding:0 20px}
+  .groups{margin-bottom:120px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ===== Sign in ===== -->
+<main class="signin" id="signin" hidden>
+  <div class="signin-card">
+    <img class="mark" src="navi-media-logo.webp" alt="NAVI Media" width="560" height="300">
+    <div class="eyebrow">Site editor</div>
+    <h1 class="h1">Sign in</h1>
+    <p class="lede">Use the editor passcode from Chwispy Studio to change your site’s words, prices, photos and videos.</p>
+    <form id="signinForm" novalidate>
+      <label class="sr" for="pass">Editor passcode</label>
+      <div class="pass">
+        <input class="in" id="pass" type="password" autocomplete="current-password" placeholder="Editor passcode" required>
+        <button type="button" id="showPass" aria-controls="pass" aria-pressed="false">Show</button>
+      </div>
+      <button class="btn btn-gold btn-block" type="submit" id="signinBtn">Sign in</button>
+      <p class="msg" id="signinMsg" role="status" aria-live="polite"></p>
+    </form>
+    <p class="help">You stay signed in on this phone for 60 days. Forgot the passcode? Ask Chwispy Studio for a new one.</p>
+  </div>
+</main>
+
+<!-- ===== Editor ===== -->
+<div id="editor" hidden>
+  <header class="top">
+    <div class="top-in">
+      <img class="mark" src="navi-media-logo.webp" alt="NAVI Media" width="560" height="300">
+      <span class="top-name">Site editor</span>
+      <nav class="top-links" aria-label="Editor">
+        <a class="tlink" href="./" target="_blank" rel="noopener">View site</a>
+        <button class="tlink" type="button" id="signOut">Sign out</button>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="ed-head">
+      <div class="eyebrow">Site editor</div>
+      <h1 class="h1">Edit your site</h1>
+      <p class="lede">Open a section, change what you need, then press Save changes. Your site shows the new version the next time it loads.</p>
+    </div>
+    <p class="loading" id="loading">Loading your site…</p>
+    <div class="groups" id="groups"></div>
+  </main>
+  <div class="save" id="saveBar">
+    <div class="save-in">
+      <p class="msg" id="saveMsg" role="status" aria-live="polite">No changes yet.</p>
+      <button class="btn btn-gold" type="button" id="saveBtn" disabled>Save changes</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileIn" accept="image/*" hidden>
+
+<script>
+var NAVI_CMS = { url: "https://ynmgaxfgydcxvhmqbaon.supabase.co", key: "sb_publishable_NV5MNgkl3blvllxlOzZuOQ_EzfbM9SM" };
+
+/* Every spot Navi can change. key = the data-edit / data-p / data-edit-img / data-edit-yt / data-edit-ig name in index.html. */
+var GROUPS = [
+  { title: 'Top of the page', fields: [
+    { key: 'hero_title', label: 'Big headline', type: 'long', short: true },
+    { key: 'hero_intro', label: 'Intro', type: 'long' },
+    { key: 'hero_eyebrow', label: 'Small line above the intro', type: 'text' },
+    { key: 'hero_tag', label: 'Line above the headline', type: 'text' },
+    { key: 'reel_line', label: 'Big line above your reels', type: 'text' }
+  ]},
+  { title: 'Prices', note: 'A price changes everywhere it shows: the plan cards, the single shoots list, the booking calendar, the contact form and the questions. Type a number like 1500, or a word like Quoted.', fields: [
+    { sub: 'Monthly plans' },
+    { key: 'essential', label: 'Essential plan, per month', type: 'price', half: true },
+    { key: 'essential_videos', label: 'Essential videos a month', type: 'count', half: true },
+    { key: 'growth', label: 'Growth plan, per month', type: 'price', half: true },
+    { key: 'growth_videos', label: 'Growth videos a month', type: 'count', half: true },
+    { key: 'signature', label: 'Signature plan, per month', type: 'price', half: true },
+    { key: 'signature_videos', label: 'Signature videos a month', type: 'count', half: true },
+    { key: 'plans_note', label: 'Note under the plans', type: 'long', short: true },
+    { sub: 'Single shoots' },
+    { key: 'event', label: 'Event coverage', type: 'price', half: true },
+    { key: 'interview', label: 'Corporate interview', type: 'price', half: true },
+    { key: 'film', label: 'Brand film', type: 'price', half: true },
+    { key: 'campaign', label: 'Commercial campaign, starting at', type: 'price', half: true },
+    { key: 'halfday', label: 'Half day', type: 'price', half: true },
+    { key: 'fullday', label: 'Full day', type: 'price', half: true },
+    { key: 'photo', label: 'Photo shoot', type: 'price', half: true, hint: 'Type Quoted to price each one yourself.' },
+    { key: 'extrahour', label: 'Each extra hour', type: 'price', half: true },
+    { key: 'editing', label: 'Editing, per hour', type: 'price', half: true },
+    { sub: 'Words' },
+    { key: 'pricing_intro', label: 'Line under “Pricing”', type: 'long', short: true }
+  ]},
+  { title: 'Monthly content', fields: [
+    { key: 'formats_title', label: 'Headline', type: 'text' },
+    { key: 'formats_text', label: 'Text', type: 'long', short: true },
+    { sub: 'The three phones' },
+    { key: 'phone1_photo', label: 'Back phone photo', type: 'photo', ratio: '9/16' },
+    { key: 'phone1_link', label: 'Back phone opens this reel', type: 'ig' },
+    { key: 'phone2_photo', label: 'Middle phone photo', type: 'photo', ratio: '9/16' },
+    { key: 'phone2_link', label: 'Middle phone opens this reel', type: 'ig' },
+    { key: 'phone3_photo', label: 'Front phone photo', type: 'photo', ratio: '9/16' },
+    { key: 'phone3_link', label: 'Front phone opens this reel', type: 'ig' }
+  ]},
+  { title: 'Services', note: 'The text under Single productions lists your prices, so it changes by itself when you change them.', fields: [
+    { key: 'services_intro', label: 'Intro', type: 'long', short: true },
+    { key: 'svc1_title', label: 'First card title', type: 'long', short: true, hint: 'Start a new line to break the title in two.' },
+    { key: 'svc1_text', label: 'First card text', type: 'long', short: true },
+    { key: 'svc2_title', label: 'Second card title', type: 'long', short: true },
+    { key: 'svc2_text', label: 'Second card text', type: 'long', short: true },
+    { key: 'svc3_title', label: 'Third card title', type: 'long', short: true }
+  ]},
+  { title: 'Reels', note: 'Paste the link from Instagram: open the reel, tap the paper plane, then Copy link.', fields: [
+    { key: 'reel1', label: 'Featured reel', type: 'ig' },
+    { key: 'reel2', label: 'Reel 2', type: 'ig' },
+    { key: 'reel3', label: 'Reel 3', type: 'ig' },
+    { key: 'reel4', label: 'Reel 4', type: 'ig' },
+    { key: 'reel5', label: 'Reel 5', type: 'ig' }
+  ]},
+  { title: 'YouTube videos', note: 'Paste the link from YouTube: tap Share under the video, then Copy link. The picture comes from YouTube.', fields: [
+    { sub: 'Wide video at the top' },
+    { key: 'work0', label: 'Link', type: 'yt' },
+    { key: 'work0_title', label: 'Title', type: 'text', half: true },
+    { key: 'work0_sub', label: 'Second line', type: 'text', half: true },
+    { sub: 'The six below it' },
+    { key: 'work1', label: 'Video 1 link', type: 'yt', half: true }, { key: 'work1_cap', label: 'Video 1 caption', type: 'text', half: true },
+    { key: 'work2', label: 'Video 2 link', type: 'yt', half: true }, { key: 'work2_cap', label: 'Video 2 caption', type: 'text', half: true },
+    { key: 'work3', label: 'Video 3 link', type: 'yt', half: true }, { key: 'work3_cap', label: 'Video 3 caption', type: 'text', half: true },
+    { key: 'work4', label: 'Video 4 link', type: 'yt', half: true }, { key: 'work4_cap', label: 'Video 4 caption', type: 'text', half: true },
+    { key: 'work5', label: 'Video 5 link', type: 'yt', half: true }, { key: 'work5_cap', label: 'Video 5 caption', type: 'text', half: true },
+    { key: 'work6', label: 'Video 6 link', type: 'yt', half: true }, { key: 'work6_cap', label: 'Video 6 caption', type: 'text', half: true }
+  ]},
+  { title: 'The 4 steps', fields: [
+    { sub: 'Step 1, Strategy' }, { key: 'step1_text', label: 'Text', type: 'long', short: true }, { key: 'step1_photo', label: 'Photo', type: 'photo', ratio: '4/5' },
+    { sub: 'Step 2, Plan' }, { key: 'step2_text', label: 'Text', type: 'long', short: true }, { key: 'step2_photo', label: 'Photo', type: 'photo', ratio: '4/5' },
+    { sub: 'Step 3, Shoot and edit' }, { key: 'step3_text', label: 'Text', type: 'long', short: true }, { key: 'step3_photo', label: 'Photo', type: 'photo', ratio: '4/5' },
+    { sub: 'Step 4, Roll out' }, { key: 'step4_text', label: 'Text', type: 'long', short: true }, { key: 'step4_photo', label: 'Photo', type: 'photo', ratio: '4/5' }
+  ]},
+  { title: 'About you', fields: [
+    { key: 'about_photo', label: 'Photo', type: 'photo', ratio: '967/754' },
+    { key: 'about_caption', label: 'Line under the photo', type: 'text' },
+    { key: 'about_p2', label: 'Second paragraph', type: 'long' },
+    { key: 'about_p3', label: 'Third paragraph', type: 'long' }
+  ]},
+  { title: 'Questions', note: 'The answer about single shoots lists your prices, so it changes by itself when you change them.', fields: [
+    { key: 'faq1_q', label: 'Question 1', type: 'text' }, { key: 'faq1_a', label: 'Answer 1', type: 'long', short: true },
+    { key: 'faq2_q', label: 'Question 2', type: 'text' }, { key: 'faq2_a', label: 'Answer 2', type: 'long', short: true },
+    { key: 'faq4_q', label: 'Question 3', type: 'text' }, { key: 'faq4_a', label: 'Answer 3', type: 'long', short: true },
+    { key: 'faq5_q', label: 'Question 4', type: 'text' }, { key: 'faq5_a', label: 'Answer 4', type: 'long', short: true }
+  ]}
+];
+
+(function(){
+  var d = document, TOKEN = 'navi-editor-token';
+  var token = null, orig = {}, cur = {}, saved = {}, F = {};
+  try { token = localStorage.getItem(TOKEN); } catch (e) {}
+
+  /* ---------- helpers ---------- */
+  function $(id){ return d.getElementById(id); }
+  function el(tag, cls, text){ var e = d.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function api(path, body, method){
+    return fetch(NAVI_CMS.url + path, {
+      method: method || 'POST', cache: 'no-store',
+      headers: { apikey: NAVI_CMS.key, 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    }).then(function(r){ if (!r.ok) throw new Error('http ' + r.status); return r.json(); });
+  }
+  function ytId(v){ var m = String(v).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/) || String(v).match(/^([A-Za-z0-9_-]{11})$/); return m ? m[1] : ''; }
+  function igCode(v){ var m = String(v).match(/instagram\.com\/(?:[A-Za-z0-9_.]+\/)?(?:reels?|p|tv)\/([A-Za-z0-9_-]{5,40})/); return m ? m[1] : ''; }
+  function textOf(node){
+    var c = node.cloneNode(true);
+    Array.prototype.forEach.call(c.querySelectorAll('br'), function(b){ b.replaceWith('\n'); });
+    return c.textContent.replace(/[ \t\r]*\n[ \t\r]*/g, '\n').replace(/[ \t\r]+/g, ' ').trim();
+  }
+  /* normalise what Navi typed into the form the site shows */
+  function clean(f, v){
+    v = String(v == null ? '' : v);
+    if (f.type === 'price') {
+      var t = v.trim(), n = t.replace(/[$,\s]/g, '');
+      if (/^\d+(\.\d{1,2})?$/.test(n)) {
+        var parts = n.split('.');
+        return '$' + parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (parts[1] ? '.' + (parts[1] + '0').slice(0, 2) : '');
+      }
+      return t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    if (f.type === 'count') return v.replace(/\D/g, '');
+    if (f.type === 'yt') { var id = ytId(v); return id ? 'https://www.youtube.com/watch?v=' + id : v.trim(); }
+    if (f.type === 'ig') { var c = igCode(v); return c ? 'https://www.instagram.com/reel/' + c + '/' : v.trim(); }
+    if (f.type === 'text') return v.replace(/\s+/g, ' ').trim();
+    return v.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function problem(f, v){
+    if (!v) return 'This can’t be empty. Press Use original to go back to what was there.';
+    if (f.type === 'price' && v.length > 20) return 'Keep it short, like $1,500 or Quoted.';
+    if (f.type === 'count' && !/^\d{1,3}$/.test(v)) return 'Type a number, like 4.';
+    if (f.type === 'yt' && !ytId(v)) return 'That doesn’t look like a YouTube video link.';
+    if (f.type === 'ig' && !igCode(v)) return 'That doesn’t look like an Instagram reel or post link.';
+    if (v.length > 1200) return 'That’s too long for this spot.';
+    return '';
+  }
+
+  /* ---------- sign in ---------- */
+  function showSignin(msg){
+    $('editor').hidden = true; $('signin').hidden = false;
+    var m = $('signinMsg'); m.textContent = msg || ''; m.className = 'msg' + (msg ? ' err' : '');
+    setTimeout(function(){ $('pass').focus(); }, 30);
+  }
+  $('showPass').addEventListener('click', function(){
+    var p = $('pass'), on = p.type === 'password';
+    p.type = on ? 'text' : 'password'; this.textContent = on ? 'Hide' : 'Show'; this.setAttribute('aria-pressed', on);
+  });
+  $('signinForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var p = $('pass').value, m = $('signinMsg'), b = $('signinBtn');
+    if (!p) { m.textContent = 'Type the passcode first.'; m.className = 'msg err'; return; }
+    b.disabled = true; m.textContent = 'Checking…'; m.className = 'msg';
+    api('/rest/v1/rpc/navi_editor_sign_in', { p_passcode: p }).then(function(r){
+      b.disabled = false;
+      if (r && r.ok && r.token) {
+        token = r.token; try { localStorage.setItem(TOKEN, token); } catch (e2) {}
+        $('pass').value = ''; openEditor(); return;
+      }
+      var why = r && r.error;
+      m.className = 'msg err';
+      m.textContent = why === 'wrong' ? 'That passcode isn’t right. Check it and try again.'
+        : why === 'locked' ? 'Too many wrong tries. Wait 15 minutes, then try again.'
+        : why === 'not_set' ? 'The editor isn’t switched on yet. Ask Chwispy Studio to set your passcode.'
+        : 'Something went wrong. Try again in a minute.';
+    }).catch(function(){
+      b.disabled = false; m.className = 'msg err';
+      m.textContent = 'Can’t reach the editor right now. Check your connection and try again.';
+    });
+  });
+  $('signOut').addEventListener('click', function(){
+    if (dirty() && !confirmLeave()) return;
+    var t = token; token = null;
+    try { localStorage.removeItem(TOKEN); } catch (e) {}
+    if (t) api('/rest/v1/rpc/navi_editor_sign_out', { p_token: t }).catch(function(){});
+    showSignin('');
+    $('signinMsg').textContent = 'You’re signed out.'; $('signinMsg').className = 'msg';
+  });
+  function confirmLeave(){ return window.confirm('You have changes that aren’t saved. Leave without saving?'); }
+
+  /* ---------- load the site and Navi's saved changes ---------- */
+  function readOriginals(doc){
+    GROUPS.forEach(function(g){ g.fields.forEach(function(f){
+      if (!f.key) return;
+      var k = f.key, n;
+      if (f.type === 'photo') { n = doc.querySelector('[data-edit-img="' + k + '"]'); orig[k] = n ? n.getAttribute('src') : ''; }
+      else if (f.type === 'yt') { n = doc.querySelector('[data-edit-yt="' + k + '"]'); orig[k] = n ? clean(f, n.getAttribute('data-yt') || n.getAttribute('href')) : ''; }
+      else if (f.type === 'ig') {
+        n = doc.querySelector('[data-edit-ig="' + k + '"]');
+        var h = n ? (n.tagName === 'BLOCKQUOTE' ? (n.querySelector('a') || n).getAttribute('href') : n.getAttribute('href')) : '';
+        orig[k] = clean(f, h || '');
+      }
+      else if (f.type === 'price') { n = doc.querySelector('[data-p="' + k + '"]:not([data-p-alt])'); orig[k] = n ? n.textContent.trim() : ''; }
+      else { n = doc.querySelector('[data-edit="' + k + '"]'); orig[k] = n ? textOf(n) : ''; }
+      F[k] = f;
+    }); });
+  }
+  function openEditor(){
+    $('signin').hidden = true; $('editor').hidden = false;
+    $('loading').hidden = false; $('groups').innerHTML = '';
+    Promise.all([
+      api('/rest/v1/rpc/navi_editor_check', { p_token: token }),
+      fetch('index.html', { cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error('site'); return r.text(); }),
+      api('/rest/v1/navi_site?id=eq.main&select=content,updated_at', null, 'GET')
+    ]).then(function(res){
+      if (res[0] !== true) { token = null; try { localStorage.removeItem(TOKEN); } catch (e) {} showSignin('You were signed out. Sign in again to keep editing.'); return; }
+      readOriginals(new DOMParser().parseFromString(res[1], 'text/html'));
+      var row = res[2] && res[2][0];
+      saved = (row && row.content && row.content.fields) || {};
+      cur = {};
+      Object.keys(orig).forEach(function(k){ cur[k] = saved[k] != null && String(saved[k]).trim() ? String(saved[k]) : orig[k]; });
+      Object.keys(saved).forEach(function(k){ if (/_alt$/.test(k)) cur[k] = String(saved[k]); });
+      build();
+      $('loading').hidden = true;
+      status(row && row.updated_at && Object.keys(saved).length ? 'Last saved ' + when(row.updated_at) + '.' : 'No changes yet.');
+    }).catch(function(){
+      $('loading').textContent = 'Can’t load your site right now. Check your connection and refresh this page.';
+    });
+  }
+  function when(iso){
+    var t = new Date(iso); if (isNaN(t)) return '';
+    var today = new Date().toDateString() === t.toDateString();
+    return (today ? 'today' : t.toLocaleDateString([], { month: 'short', day: 'numeric' })) + ' at ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  }
+
+  /* ---------- build the form ---------- */
+  var uid = 0, rows = {};
+  function build(){
+    var wrap = $('groups'); wrap.innerHTML = ''; rows = {};
+    GROUPS.forEach(function(g, gi){
+      var det = el('details', 'grp'); if (gi === 0) det.open = true;
+      var sum = el('summary');
+      sum.appendChild(el('span', 'grp-t', g.title));
+      var n = el('span', 'grp-n'); sum.appendChild(n); sum.appendChild(el('span', 'plus'));
+      det.appendChild(sum); g._n = n; g._d = det;
+      var body = el('div', 'grp-body');
+      if (g.note) body.appendChild(el('p', 'grp-note', g.note));
+      var pair = null;
+      g.fields.forEach(function(f){
+        if (f.sub) { body.appendChild(el('h3', 'sub', f.sub)); pair = null; return; }
+        var row = field(f);
+        if (f.half) { if (!pair) { pair = el('div', 'two'); body.appendChild(pair); } pair.appendChild(row); if (pair.children.length === 2) pair = null; }
+        else { pair = null; body.appendChild(row); }
+      });
+      det.appendChild(body); wrap.appendChild(det);
+    });
+    refresh();
+  }
+  function field(f){
+    var id = 'f' + (++uid), row = el('div', 'fld'), top = el('div', 'fld-top');
+    var lab = el(f.type === 'photo' ? 'span' : 'label', f.type === 'photo' ? 'lbl' : '', f.label);
+    if (f.type !== 'photo') lab.htmlFor = id; else lab.id = id + 'l';
+    var chg = el('span', 'chg', 'Changed'); chg.hidden = true;
+    var back = el('button', 'orig', 'Use original'); back.type = 'button'; back.hidden = true;
+    top.appendChild(lab); top.appendChild(chg); top.appendChild(back); row.appendChild(top);
+    var r = { f: f, chg: chg, back: back, row: row };
+    if (f.type === 'photo') photoField(f, r, id);
+    else {
+      var inp = (f.type === 'long') ? el('textarea', 'in' + (f.short ? ' short' : '')) : el('input', 'in');
+      inp.id = id; inp.value = cur[f.key] || '';
+      if (f.type === 'price') { inp.inputMode = 'text'; inp.autocomplete = 'off'; }
+      if (f.type === 'count') { inp.inputMode = 'numeric'; inp.maxLength = 3; }
+      if (f.type === 'yt' || f.type === 'ig') { inp.type = 'url'; inp.inputMode = 'url'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = f.type === 'yt' ? 'https://youtu.be/…' : 'https://www.instagram.com/reel/…'; }
+      var hint = el('p', 'hint', f.hint || ''); hint.hidden = !f.hint; hint.id = id + 'h';
+      if (f.hint) inp.setAttribute('aria-describedby', hint.id);
+      inp.addEventListener('input', function(){ cur[f.key] = inp.value; check(r, false); refresh(); });
+      inp.addEventListener('blur', function(){ var c = clean(f, inp.value); if (c && c !== inp.value) { inp.value = c; } cur[f.key] = inp.value; check(r, true); refresh(); });
+      back.addEventListener('click', function(){ inp.value = orig[f.key]; cur[f.key] = orig[f.key]; check(r, true); refresh(); inp.focus(); });
+      row.appendChild(inp); row.appendChild(hint); r.inp = inp; r.hint = hint;
+    }
+    rows[f.key] = r;
+    return row;
+  }
+  function check(r, show){
+    if (!r.inp) return '';
+    var p = problem(r.f, clean(r.f, r.inp.value));
+    var bad = !!p && (show || r.inp.classList.contains('bad'));
+    r.inp.classList.toggle('bad', bad);
+    r.inp.setAttribute('aria-invalid', bad);
+    if (bad) { r.hint.textContent = p; r.hint.className = 'hint err'; r.hint.hidden = false; r.inp.setAttribute('aria-describedby', r.hint.id); }
+    else { r.hint.textContent = r.f.hint || ''; r.hint.className = 'hint'; r.hint.hidden = !r.f.hint; if (!r.f.hint) r.inp.removeAttribute('aria-describedby'); }
+    return p;
+  }
+
+  /* photos: shrink on the phone, then upload */
+  var pending = null;
+  function photoField(f, r, id){
+    var box = el('div', 'ph');
+    var prev = el('div', 'ph-prev'); prev.style.aspectRatio = f.ratio;
+    var img = el('img'); img.alt = 'Current photo'; img.src = cur[f.key] || ''; prev.appendChild(img);
+    var side = el('div', 'ph-side');
+    var pick = el('button', 'btn', 'Choose a new photo'); pick.type = 'button'; pick.setAttribute('aria-describedby', id + 'l');
+    var bar = el('div', 'bar'); bar.appendChild(el('i')); bar.hidden = true;
+    var msg = el('p', 'hint', 'Shown cropped to this shape on the site.'); msg.setAttribute('role', 'status');
+    var altId = id + 'a', altLab = el('label', 'hint', 'What’s in the photo? (optional, helps people using screen readers)'); altLab.htmlFor = altId;
+    var alt = el('input', 'in'); alt.id = altId; alt.value = cur[f.key + '_alt'] || ''; alt.maxLength = 160;
+    alt.addEventListener('input', function(){ cur[f.key + '_alt'] = alt.value; refresh(); });
+    side.appendChild(pick); side.appendChild(bar); side.appendChild(msg); side.appendChild(altLab); side.appendChild(alt);
+    box.appendChild(prev); box.appendChild(side); r.row.appendChild(box);
+    r.img = img; r.msg = msg; r.alt = alt; r.altLab = altLab;
+    pick.addEventListener('click', function(){ pending = { f: f, r: r, pick: pick, bar: bar }; $('fileIn').value = ''; $('fileIn').click(); });
+    r.back.addEventListener('click', function(){ cur[f.key] = orig[f.key]; cur[f.key + '_alt'] = ''; alt.value = ''; img.src = orig[f.key]; msg.textContent = 'Back to the original photo. Press Save changes to keep it.'; msg.className = 'hint'; refresh(); });
+  }
+  $('fileIn').addEventListener('change', function(){
+    var file = this.files && this.files[0], p = pending; if (!file || !p) return;
+    var msg = p.r.msg, bar = p.bar, fill = bar.firstChild;
+    msg.className = 'hint'; msg.textContent = 'Getting the photo ready…'; p.pick.disabled = true; bar.hidden = false; fill.style.width = '15%';
+    shrink(file).then(function(blob){
+      fill.style.width = '35%'; msg.textContent = 'Uploading…';
+      return upload(p.f.key, blob, function(pc){ fill.style.width = (35 + pc * 0.6) + '%'; });
+    }).then(function(url){
+      fill.style.width = '100%';
+      cur[p.f.key] = url; p.r.img.src = url;
+      msg.className = 'hint'; msg.textContent = 'New photo is in. Press Save changes to put it on the site.';
+      refresh();
+    }).catch(function(err){
+      msg.className = 'hint err';
+      msg.textContent = err && err.message === 'signed_out' ? 'You were signed out. Sign in again, then choose the photo again.'
+        : err && err.message === 'read' ? 'This photo can’t be opened here. Try a JPG or PNG.'
+        : 'The photo didn’t upload. Check your connection and try again.';
+      if (err && err.message === 'signed_out') setTimeout(function(){ showSignin('You were signed out. Sign in again to keep editing.'); }, 1800);
+    }).then(function(){ p.pick.disabled = false; setTimeout(function(){ bar.hidden = true; fill.style.width = '0'; }, 600); });
+  });
+  function shrink(file){
+    return new Promise(function(res, rej){
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function(){
+        var max = 2000, w = im.naturalWidth, h = im.naturalHeight, s = Math.min(1, max / Math.max(w, h));
+        var c = d.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function(b){ b ? res(b) : rej(new Error('read')); }, 'image/jpeg', 0.86);
+      };
+      im.onerror = function(){ URL.revokeObjectURL(url); rej(new Error('read')); };
+      im.src = url;
+    });
+  }
+  function upload(key, blob, progress){
+    return new Promise(function(res, rej){
+      var fd = new FormData(); fd.append('token', token || ''); fd.append('key', key); fd.append('file', blob, key + '.jpg');
+      var x = new XMLHttpRequest();
+      x.open('POST', NAVI_CMS.url + '/functions/v1/navi-editor-upload');
+      x.setRequestHeader('apikey', NAVI_CMS.key);
+      x.upload.onprogress = function(e){ if (e.lengthComputable) progress(Math.round(e.loaded / e.total * 100)); };
+      x.onload = function(){
+        var r = {}; try { r = JSON.parse(x.responseText); } catch (e) {}
+        if (x.status === 200 && r.ok && r.url) res(r.url); else rej(new Error(r.error === 'signed_out' ? 'signed_out' : 'upload'));
+      };
+      x.onerror = function(){ rej(new Error('upload')); };
+      x.send(fd);
+    });
+  }
+
+  /* ---------- what changed ---------- */
+  function changes(){
+    var out = {};
+    Object.keys(orig).forEach(function(k){
+      var f = F[k], v = f.type === 'photo' ? cur[k] : clean(f, cur[k]);
+      if (v && v !== orig[k]) out[k] = v;
+      if (f.type === 'photo' && out[k] && (cur[k + '_alt'] || '').trim()) out[k + '_alt'] = cur[k + '_alt'].trim();
+    });
+    return out;
+  }
+  function same(a, b){ return JSON.stringify(a) === JSON.stringify(b); }
+  function savedClean(){ var o = {}; Object.keys(saved).sort().forEach(function(k){ o[k] = String(saved[k]); }); return o; }
+  function sorted(o){ var x = {}; Object.keys(o).sort().forEach(function(k){ x[k] = o[k]; }); return x; }
+  function dirty(){ return !same(sorted(changes()), savedClean()); }
+  function errors(){ var n = 0; Object.keys(rows).forEach(function(k){ var r = rows[k]; if (r.inp && problem(r.f, clean(r.f, r.inp.value))) n++; }); return n; }
+
+  function refresh(){
+    var ch = changes();
+    Object.keys(rows).forEach(function(k){
+      var r = rows[k], f = r.f, v = f.type === 'photo' ? cur[k] : clean(f, cur[k]);
+      var on = v !== orig[k];
+      r.chg.hidden = !on; r.back.hidden = !on;
+    });
+    GROUPS.forEach(function(g){
+      var n = 0; g.fields.forEach(function(f){ if (f.key && rows[f.key] && !rows[f.key].chg.hidden) n++; });
+      g._n.textContent = n ? n + (n === 1 ? ' change' : ' changes') : '';
+    });
+    var unsaved = dirty(), bad = errors();
+    $('saveBtn').disabled = !unsaved || bad > 0 || saving;
+    if (saving) return;
+    if (bad) status(bad === 1 ? 'Fix the field marked in red to save.' : 'Fix the ' + bad + ' fields marked in red to save.', 'err');
+    else if (unsaved) status('You have changes that aren’t saved yet.');
+    else if (lastSaved) status(lastSaved, 'good');
+  }
+  var saving = false, lastSaved = '';
+  function status(t, kind){ var m = $('saveMsg'); m.textContent = t; m.className = 'msg' + (kind ? ' ' + kind : ''); if (!kind && /^Last saved|^No changes/.test(t)) lastSaved = t; }
+
+  $('saveBtn').addEventListener('click', function(){
+    Object.keys(rows).forEach(function(k){ var r = rows[k]; if (r.inp) { r.inp.value = clean(r.f, r.inp.value); cur[k] = r.inp.value; check(r, true); } });
+    if (errors()) {
+      refresh();
+      var first = d.querySelector('.in.bad'); if (first) { var g = first.closest('details'); if (g) g.open = true; first.focus(); }
+      return;
+    }
+    var fields = changes();
+    saving = true; $('saveBtn').disabled = true; status('Saving…');
+    api('/rest/v1/rpc/navi_editor_save', { p_token: token, p_content: { v: 1, fields: fields } }).then(function(r){
+      saving = false;
+      if (r && r.ok) {
+        saved = fields;
+        lastSaved = 'Saved ' + when(r.updated_at) + '. Your site shows it the next time it loads.';
+        status(lastSaved, 'good'); refresh();
+      } else if (r && r.error === 'signed_out') {
+        status('You were signed out, so this didn’t save.', 'err');
+        setTimeout(function(){ showSignin('You were signed out. Sign in again, then save your changes again.'); }, 1800);
+      } else { status('That didn’t save. Try again in a minute.', 'err'); refresh(); }
+    }).catch(function(){ saving = false; status('That didn’t save. Check your connection and try again.', 'err'); $('saveBtn').disabled = false; });
+  });
+
+  window.addEventListener('beforeunload', function(e){ if (!$('editor').hidden && dirty()) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* ---------- start ---------- */
+  if (token) openEditor(); else showSignin('');
+})();
+</script>
+</body>
+</html>

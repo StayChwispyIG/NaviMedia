@@ -7,6 +7,8 @@ Draft one-page website for NAVI Media, built by Chwispy Studio.
 - `index.html`: the main page (same as `navitv.html`), so GitHub Pages can serve it later.
 - `navitv.html`: the current draft, with the NAVI MEDIA logo in the header and footer, five Instagram reels, stills from Navi's reels in the monthly content section, and the booking calendar.
 - `reviews.html`: the Reviews page, listing every approved client review.
+- `editor.html`: Navi's site editor (passcode sign-in). Not linked from the site and hidden from search engines.
+- `supabase/`: the database setup (`navi_editor.sql`) and photo upload function (`navi-editor-upload/index.ts`) behind the editor.
 - `apps-script/Code.gs`: the Google Apps Script for the "NAVI Media Reviews" sheet. It saves reviews from the site and serves the approved ones.
 - `navitv-v9-before-reviews.html`: backup from before the review form and Reviews page.
 - `navitv-v8-before-logo.html`: backup from before the logo and the NAVI Media name.
@@ -19,6 +21,15 @@ Draft one-page website for NAVI Media, built by Chwispy Studio.
 - `navitv-v2.html`: an earlier draft, kept as a backup.
 - `navitv-v1.html`: the first draft, kept as a backup.
 - `navi-crew.jpg`: the shop group photo. It is also embedded in the page, so the page works as a single file.
+
+## Site editor
+
+Navi opens `editor.html`, signs in with the passcode Chwispy Studio gives him, and changes words, prices, photos, reels and YouTube links. Saved changes live in Chwispy Studio's Supabase project (table `navi_site`, photos in the public `navi-media` bucket). A small script near the bottom of `index.html` (`NAVI_CMS`) puts them on the page when it loads. The text in `index.html` stays the original: if Supabase can't be reached, that version shows.
+
+- Spots Navi can change carry `data-edit`, `data-edit-img`, `data-edit-yt`, `data-edit-ig` or `data-p` (prices) in `index.html`. A price changes everywhere it shows: plan cards, single shoots, the booking calendar, the contact form and the FAQ.
+- Set or change the passcode in Supabase > SQL Editor: `select navi_set_editor_passcode('the new passcode');` (8 characters or more). Changing it signs every phone out.
+- Eight wrong tries from one place in 15 minutes pauses sign-in for 15 minutes.
+- Free Supabase projects pause after a week with no use. If that happens, the site shows its original text and the editor can't sign in until the project is restored in the Supabase dashboard.
 
 ## Booking calendar
 

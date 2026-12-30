@@ -50,8 +50,7 @@ button,input,textarea{font:inherit}
 .btn:hover{background:#fff;color:#111;border-color:#fff}
 .btn-gold{background:var(--gold);background-size:200% auto;color:#111;border-color:rgba(255,255,255,.5);box-shadow:0 0 22px rgba(217,179,79,.35)}
 .btn-gold:hover{background:var(--gold);background-size:200% auto;background-position:100% center;color:#111;border-color:rgba(255,255,255,.5);box-shadow:0 0 30px rgba(217,179,79,.55)}
-.btn[disabled]{opacity:.42;cursor:default;box-shadow:none}
-.btn[disabled]:hover{background-position:0 0}
+.btn[disabled],.btn[disabled]:hover{background:#262626;color:#6f6f6f;border-color:#333;box-shadow:none;cursor:default}
 .btn-block{width:100%}
 
 /* sign in */
@@ -68,8 +67,8 @@ button,input,textarea{font:inherit}
 
 /* inputs, same as the site's forms */
 .in{width:100%;font-size:16px;color:#111;background:#f2f2f2;border:1px solid #f2f2f2;border-radius:4px;padding:15px 18px;outline:none;transition:border-color .2s,box-shadow .2s;-webkit-appearance:none;appearance:none}
-textarea.in{min-height:104px;resize:vertical;line-height:1.5}
-textarea.in.short{min-height:76px}
+textarea.in{min-height:104px;resize:none;overflow:hidden;line-height:1.5}
+textarea.in.short{min-height:58px}
 .in:focus{border-color:var(--gold-solid);box-shadow:0 0 0 3px rgba(217,179,79,.35)}
 .in.bad{border-color:#e0795f;box-shadow:0 0 0 3px rgba(224,121,95,.3)}
 .msg{margin:0;min-height:22px;font-size:14px;color:var(--dim)}
@@ -79,6 +78,7 @@ textarea.in.short{min-height:76px}
 /* editor */
 .ed-head{padding:44px 0 30px}
 .groups{border-top:1px solid var(--line);margin-bottom:140px}
+.groups:empty{border-top:0}
 .grp{border-bottom:1px solid var(--line)}
 .grp>summary{list-style:none;display:flex;align-items:center;gap:16px;padding:24px 0;cursor:pointer}
 .grp>summary::-webkit-details-marker{display:none}
@@ -113,7 +113,7 @@ textarea.in.short{min-height:76px}
 .bar i{display:block;height:100%;width:0;background:var(--gold-solid);transition:width .25s}
 
 /* save bar */
-.save{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(17,17,17,.97);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.save{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#111;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .save-in{max-width:860px;margin:0 auto;padding:14px var(--pad);display:flex;align-items:center;gap:18px}
 .save-in .msg{flex:1}
 .save-in .btn{flex:none;min-width:180px}
@@ -417,6 +417,11 @@ var GROUPS = [
     return (today ? 'today' : t.toLocaleDateString([], { month: 'short', day: 'numeric' })) + ' at ' + t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   }
 
+  /* textareas grow with their text, so nothing hides behind a scroll bar */
+  function fit(t){ if (t.tagName !== 'TEXTAREA' || !t.offsetParent) return; t.style.height = 'auto'; t.style.height = (t.scrollHeight + 2) + 'px'; }
+  function fitAll(scope){ Array.prototype.forEach.call((scope || d).querySelectorAll('textarea.in'), fit); }
+  window.addEventListener('resize', function(){ fitAll(); });
+
   /* ---------- build the form ---------- */
   var uid = 0, rows = {};
   function build(){
@@ -437,8 +442,10 @@ var GROUPS = [
         else { pair = null; body.appendChild(row); }
       });
       det.appendChild(body); wrap.appendChild(det);
+      det.addEventListener('toggle', function(){ if (det.open) fitAll(det); });
     });
     refresh();
+    fitAll();
   }
   function field(f){
     var id = 'f' + (++uid), row = el('div', 'fld'), top = el('div', 'fld-top');
@@ -457,9 +464,9 @@ var GROUPS = [
       if (f.type === 'yt' || f.type === 'ig') { inp.type = 'url'; inp.inputMode = 'url'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = f.type === 'yt' ? 'https://youtu.be/…' : 'https://www.instagram.com/reel/…'; }
       var hint = el('p', 'hint', f.hint || ''); hint.hidden = !f.hint; hint.id = id + 'h';
       if (f.hint) inp.setAttribute('aria-describedby', hint.id);
-      inp.addEventListener('input', function(){ cur[f.key] = inp.value; check(r, false); refresh(); });
+      inp.addEventListener('input', function(){ cur[f.key] = inp.value; fit(inp); check(r, false); refresh(); });
       inp.addEventListener('blur', function(){ var c = clean(f, inp.value); if (c && c !== inp.value) { inp.value = c; } cur[f.key] = inp.value; check(r, true); refresh(); });
-      back.addEventListener('click', function(){ inp.value = orig[f.key]; cur[f.key] = orig[f.key]; check(r, true); refresh(); inp.focus(); });
+      back.addEventListener('click', function(){ inp.value = orig[f.key]; cur[f.key] = orig[f.key]; fit(inp); check(r, true); refresh(); inp.focus(); });
       row.appendChild(inp); row.appendChild(hint); r.inp = inp; r.hint = hint;
     }
     rows[f.key] = r;

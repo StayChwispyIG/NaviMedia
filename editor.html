@@ -281,7 +281,7 @@ var GROUPS = [
 ];
 
 (function(){
-  var d = document, TOKEN = 'navi-editor-token';
+  var d = document, TOKEN = 'navi-editor-token', PREVIEW = location.hash === '#preview';
   var token = null, orig = {}, cur = {}, saved = {}, F = {};
   try { token = localStorage.getItem(TOKEN); } catch (e) {}
 
@@ -392,7 +392,7 @@ var GROUPS = [
     $('signin').hidden = true; $('editor').hidden = false;
     $('loading').hidden = false; $('groups').innerHTML = '';
     Promise.all([
-      api('/rest/v1/rpc/navi_editor_check', { p_token: token }),
+      PREVIEW ? Promise.resolve(true) : api('/rest/v1/rpc/navi_editor_check', { p_token: token }),
       fetch('index.html', { cache: 'no-store' }).then(function(r){ if (!r.ok) throw new Error('site'); return r.text(); }),
       api('/rest/v1/navi_site?id=eq.main&select=content,updated_at', null, 'GET')
     ]).then(function(res){
@@ -406,6 +406,7 @@ var GROUPS = [
       build();
       $('loading').hidden = true;
       status(row && row.updated_at && Object.keys(saved).length ? 'Last saved ' + when(row.updated_at) + '.' : 'No changes yet.');
+      if (PREVIEW) status('Preview only. Sign in to save changes.');
     }).catch(function(){
       $('loading').textContent = 'Can’t load your site right now. Check your connection and refresh this page.';
     });
@@ -491,7 +492,7 @@ var GROUPS = [
     side.appendChild(pick); side.appendChild(bar); side.appendChild(msg); side.appendChild(altLab); side.appendChild(alt);
     box.appendChild(prev); box.appendChild(side); r.row.appendChild(box);
     r.img = img; r.msg = msg; r.alt = alt; r.altLab = altLab;
-    pick.addEventListener('click', function(){ pending = { f: f, r: r, pick: pick, bar: bar }; $('fileIn').value = ''; $('fileIn').click(); });
+    pick.addEventListener('click', function(){ if (PREVIEW) { msg.className = 'hint'; msg.textContent = 'Sign in to change photos.'; return; } pending = { f: f, r: r, pick: pick, bar: bar }; $('fileIn').value = ''; $('fileIn').click(); });
     r.back.addEventListener('click', function(){ cur[f.key] = orig[f.key]; cur[f.key + '_alt'] = ''; alt.value = ''; img.src = orig[f.key]; msg.textContent = 'Back to the original photo. Press Save changes to keep it.'; msg.className = 'hint'; refresh(); });
   }
   $('fileIn').addEventListener('change', function(){
@@ -572,8 +573,9 @@ var GROUPS = [
       g._n.textContent = n ? n + (n === 1 ? ' change' : ' changes') : '';
     });
     var unsaved = dirty(), bad = errors();
-    $('saveBtn').disabled = !unsaved || bad > 0 || saving;
+    $('saveBtn').disabled = PREVIEW || !unsaved || bad > 0 || saving;
     if (saving) return;
+    if (PREVIEW) { status('Preview only. Sign in to save changes.'); return; }
     if (bad) status(bad === 1 ? 'Fix the field marked in red to save.' : 'Fix the ' + bad + ' fields marked in red to save.', 'err');
     else if (unsaved) status('You have changes that aren’t saved yet.');
     else if (lastSaved) status(lastSaved, 'good');
@@ -606,7 +608,7 @@ var GROUPS = [
   window.addEventListener('beforeunload', function(e){ if (!$('editor').hidden && dirty()) { e.preventDefault(); e.returnValue = ''; } });
 
   /* ---------- start ---------- */
-  if (token) openEditor(); else showSignin('');
+  if (token || PREVIEW) openEditor(); else showSignin('');
 })();
 </script>
 </body>
